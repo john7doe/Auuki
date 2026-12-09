@@ -27,6 +27,38 @@ describe('Workout target previews', () => {
         }
     });
 
+    test('power handoff follows the workout countdown and clears at the boundary', () => {
+        const row = document.createElement('div');
+        row.className = 'power-target-row';
+        row.innerHTML = '<power-target></power-target><power-target-preview></power-target-preview>';
+        const animation = {currentTime: 0};
+        row.getAnimations = () => [animation];
+        document.body.append(row);
+
+        xf.dispatch('db:powerTarget', {powerTarget: 77});
+        const preview = secondsUntil => xf.dispatch('db:powerTargetPreview', {
+            powerTargetPreview: {value: 158, secondsUntil},
+        });
+        preview(15);
+        const upcoming = row.querySelector('.target-upcoming');
+        expect(row.style.getPropertyValue('--time-to-target')).toBe('15s');
+        animation.currentTime = 1000;
+        preview(2);
+        expect(row.style.getPropertyValue('--time-to-target')).toBe('2s');
+        expect(animation.currentTime).toBe(0);
+        expect(row.querySelector('.target-upcoming')).toBe(upcoming);
+        expect(row.textContent).toBe('77→ 158');
+
+        xf.dispatch('db:watchStatus', {watchStatus: 'paused'});
+        expect(row.classList.contains('target-paused')).toBe(true);
+        xf.dispatch('db:watchStatus', {watchStatus: 'started'});
+        expect(row.classList.contains('target-paused')).toBe(false);
+        xf.dispatch('db:powerTarget', {powerTarget: 158});
+        xf.dispatch('db:powerTargetPreview', {powerTargetPreview: null});
+        expect(row.textContent).toBe('158');
+        row.remove();
+    });
+
     describe('Intervals.icu API-key controls', () => {
         test('connect uses the supplied key and disconnect clears it', async () => {
             await models.api.intervals.disconnect();

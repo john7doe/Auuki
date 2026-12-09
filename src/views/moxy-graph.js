@@ -1,6 +1,4 @@
-import { xf, exists, clamp, debounce } from '../functions.js';
-import { translate } from '../utils.js';
-import { models } from '../models/models.js';
+import { xf, clamp } from '../functions.js';
 
 class MoxyGraph extends HTMLElement {
     constructor() {
@@ -82,10 +80,10 @@ class MoxyGraph extends HTMLElement {
         this.abortController = new AbortController();
         this.signal = { signal: self.abortController.signal };
 
-        this.$cont = document.querySelector('#graph-power') ?? this;
         this.$svg  = this.querySelector(this.selectors.svg);
-
-        this.width = this.calcWidth();
+        this.onResize();
+        this.resizeObserver = new ResizeObserver(() => this.onResize());
+        this.resizeObserver.observe(this);
 
         for(let key in this.Key) {
             // this.path[key] = [];
@@ -95,17 +93,16 @@ class MoxyGraph extends HTMLElement {
         }
 
         xf.sub(`${this.prop.elapsed}`, this.onElapsed.bind(this), this.signal);
-        window.addEventListener(`resize`, this.onResize.bind(this), this.signal);
     }
     disconnectedCallback() {
         this.abortController.abort();
-    }
-    calcWidth() {
-        return this.$cont.getBoundingClientRect()?.width ?? window.innerWidth;
+        this.resizeObserver.disconnect();
     }
     onResize() {
-        // TODO: debounce
-        this.width = this.calcWidth();
+        // Keep collecting samples even if the dashboard is initially hidden.
+        const width = Math.floor(this.getBoundingClientRect().width);
+        this.width = width || this.width || Math.max(1, window.innerWidth);
+        this.$svg.setAttribute('viewBox', `0 0 ${this.width} ${this.yAxis.max}`);
     }
     adjustYMinMaxFor(key, value) {
         if(this[key].value === 0) {
@@ -121,13 +118,9 @@ class MoxyGraph extends HTMLElement {
         }
     }
     onElapsed() {
-        // first calculate
+        this.x = Math.min(this.x, this.width - 1);
         for(let key in this.path) {
             this.calcStep(key);
-        }
-
-        // render all
-        for(let key in this.path) {
             this.renderStep(key);
         }
 
@@ -153,48 +146,17 @@ class MoxyGraph extends HTMLElement {
         );
     }
     calcStep(key) {
+        const path = this.path[key];
         const y = this.translateY(key, this[key].value);
-        let length = this.path[key].length;
-
-        if((length / 2) >= (this.width / this.step)) {
-            const diff = (length / 2) - (this.width / this.step);
-
-            if(diff >= 2) {
-                length = this.width * 2;
-                // splice window diff from the front and account for the one shift
-                this.path[key].splice(0, (diff*2)+2);
-                // shift path x values to start from 0
-                for(let i = 0, j = 0; i < length; i+=1) {
-                    if(i % 2 == 0) {
-                        this.path[key][i] = j;
-                        j+=1;
-                    };
-                }
-                this.x = (length/2) - 1;
-                // shift
-                this.path[key][length-2] = this.x;
-                this.path[key][length-1] = y;
-            } else {
-                // when xAxis.max is reached,
-                // shift in place 2 positions back
-                // and set the last 2 position with the new data
-                for(let i = 2; i < length; i+=1) {
-                    if(i % 2 !== 0) {
-                        this.path[key][i-2] = this.path[key][i];
-                    };
-                }
-                // update x to the new smaller length and
-                // compansate for the shift with - 1
-                this.x = (length/2) - 1;
-                // shift
-                this.path[key][length-2] = this.x;
-                this.path[key][length-1] = y;
+        // Keep the newest samples at x = 0..width-1, including after a shrink.
+        const overflow = path.length - this.x * 2;
+        if(overflow > 0) {
+            path.splice(0, overflow);
+            for(let i = 0; i < path.length; i += 2) {
+                path[i] = i / 2;
             }
-        } else {
-            // push until xAxis.max is reached
-            this.path[key].push(this.x);
-            this.path[key].push(y);
         }
+        path.push(this.x, y);
     }
     renderStep(key) {
         const points = this.path[key].join(',');

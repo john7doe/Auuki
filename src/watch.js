@@ -476,7 +476,8 @@ class Watch {
     dispatchPreviewIfChanged(eventKey, payload, cacheKey) {
         const prev = this[cacheKey];
         if(prev === null && payload === null) return;
-        if(prev !== null && payload !== null && prev.value === payload.value) return;
+        if(prev !== null && payload !== null &&
+           prev.value === payload.value && prev.secondsUntil === payload.secondsUntil) return;
         this[cacheKey] = payload;
         xf.dispatch(`watch:${eventKey}`, payload);
     }

@@ -163,7 +163,7 @@
                                 <z-stack data-key="powerTargetZStack">
                                     <z-stack-item class="active">
                                         <h2 class="data-tile--heading">Target</h2>
-                                        <div class="data-tile--value-cont">
+                                        <div class="data-tile--value-cont power-target-row">
                                             <power-target
                                                 class="companion-main data-tile--value">
                                                 --
@@ -174,16 +174,15 @@
                                     <z-stack-item>
                                         <h2 class="data-tile--heading">Target</h2>
                                         <div class="data-tile--value-cont complex">
-                                            <power-target
-                                                class="data-tile--value active">
-                                                --
-                                            </power-target>
+                                            <div class="power-target-row">
+                                                <power-target class="data-tile--value active">--</power-target>
+                                                <power-target-preview class="data-tile--preview"></power-target-preview>
+                                            </div>
                                             <power-target-ftp
                                                 id="power-target-ftp"
                                                 class="data-tile-target--value active">
                                                 --
-                                            </power-ftp-value>
-                                            <power-target-preview class="data-tile--preview"></power-target-preview>
+                                            </power-target-ftp>
                                         </div>
                                     </z-stack-item>
                                 </z-stack>
@@ -289,7 +288,7 @@
                                  <z-stack-item class="active"> -->
                                     <h4 class="graph--heading">Graph</h4>
                                     <moxy-graph class="graph--cont">
-                                        <svg id="moxy-svg">
+                                        <svg id="moxy-svg" preserveAspectRatio="none">
                                             <polyline id="moxy-path-smo2" class="moxy--path" points=""/>
                                             <polyline id="moxy-path-thb" class="moxy--path" points=""/>
                                             <polyline id="moxy-path-hr" class="moxy--path" points=""/>

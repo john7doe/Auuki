@@ -657,14 +657,36 @@ class PowerTargetPreview extends DataView {
             prop: 'db:powerTargetPreview',
         };
     }
-    shouldUpdate(value) {
-        const prev = this.state && this.state.value;
-        const next = value && value.value;
-        return prev !== next && !this.disabled;
+    config() {
+        this.row = this.closest('.power-target-row');
+        this.arrow = document.createElement('span');
+        this.arrow.className = 'target-arrow';
+        this.arrow.textContent = '→ ';
+        this.watts = document.createElement('span');
+        this.watts.className = 'target-upcoming';
     }
-    transform(state) {
-        if(!state) return '';
-        return `→ ${state.value}`;
+    subs() {
+        super.subs();
+        xf.sub('db:watchStatus', status => {
+            this.row?.classList.toggle('target-paused', status === 'paused');
+        }, this.signal);
+    }
+    render() {
+        if(!this.state) {
+            this.replaceChildren();
+            return;
+        }
+        if(this.watts.textContent !== String(this.state.value)) {
+            this.watts.textContent = this.state.value;
+        }
+        if(this.firstChild !== this.arrow) this.replaceChildren(this.arrow, this.watts);
+
+        // Anchor the CSS delay to this tick, even if the tile is shown mid-preview.
+        if(!this.row) return;
+        this.row.style.setProperty('--time-to-target', `${this.state.secondsUntil}s`);
+        for(const animation of this.row.getAnimations({subtree: true})) {
+            animation.currentTime = 0;
+        }
     }
 }
 

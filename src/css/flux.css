@@ -927,6 +927,7 @@ div.graph--bar-group {
 .moxy--path {
     fill: none;
     stroke-width: 1;
+    vector-effect: non-scaling-stroke;
 }
 
 #moxy-path-smo2 {
@@ -1111,6 +1112,66 @@ div.graph--bar-group {
 
 .data-tile--preview:empty {
     display: none;
+}
+
+.power-target-row {
+    --handoff-duration: 3s;
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+}
+
+/* Keep the digit baseline fixed while the two font sizes cross over. */
+.power-target-row::before {
+    content: "\200b";
+    font: bold var(--data-tile--value-font-size)/1 var(--ssb-font-family);
+}
+
+.complex .power-target-row {
+    --data-tile--value-font-size: 2.6em;
+    min-width: 5.2em;
+}
+
+.power-target-row power-target.active {
+    width: auto;
+}
+
+.power-target-row power-target-preview {
+    margin-left: 0;
+    opacity: 1;
+}
+
+.target-arrow {
+    margin-left: 0.6em;
+    white-space: pre;
+}
+
+.target-arrow, .target-upcoming {
+    opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .power-target-row:has(power-target-preview:not(:empty)) power-target,
+    .power-target-row .target-arrow,
+    .power-target-row .target-upcoming {
+        animation: target-fade var(--handoff-duration) ease-in-out both;
+        animation-delay: calc(var(--time-to-target) - var(--handoff-duration));
+        animation-play-state: var(--target-play-state, running);
+    }
+    .power-target-row .target-upcoming {
+        animation-name: target-promote;
+    }
+    .power-target-row.target-paused {
+        --target-play-state: paused;
+    }
+}
+
+@keyframes target-fade {
+    to { font-size: 0; opacity: 0; }
+}
+
+@keyframes target-promote {
+    to { font-size: 2em; opacity: 1; }
 }
 
 #workout-text-event {
