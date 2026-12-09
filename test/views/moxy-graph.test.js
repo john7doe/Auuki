@@ -2,12 +2,46 @@
  * @jest-environment jsdom
  */
 
-import { JSDOM } from 'jsdom';
-
-import { first, last, xf } from '../../src/functions.js';
+import { xf } from '../../src/functions.js';
 import { MoxyGraph } from '../../src/views/moxy-graph.js';
 
+let notifyResize;
+beforeAll(() => {
+    global.ResizeObserver = jest.fn(callback => {
+        notifyResize = callback;
+        return {observe: jest.fn(), disconnect: jest.fn()};
+    });
+});
+afterAll(() => { delete global.ResizeObserver; });
+
+function createGraph(width) {
+    const graph = new MoxyGraph();
+    graph.innerHTML = `<svg id="moxy-svg" preserveAspectRatio="none">
+        <polyline id="moxy-path-smo2"/><polyline id="moxy-path-thb"/>
+        <polyline id="moxy-path-hr"/><polyline id="moxy-path-power"/>
+    </svg>`;
+    graph.getBoundingClientRect = jest.fn(() => ({width}));
+    return graph;
+}
+
 describe('Moxy Graph View', () => {
+    test('keeps recording when initially hidden and scales to the visible panel', () => {
+        const graph = createGraph(0);
+        document.body.append(graph);
+        const power = graph.querySelector('#moxy-path-power');
+        xf.dispatch('db:power1s', {power1s: 300});
+        xf.dispatch('watch:elapsed', 1);
+        xf.dispatch('watch:elapsed', 2);
+        expect(power.getAttribute('points')).toBe('0,50,1,50');
+
+        graph.getBoundingClientRect.mockReturnValue({width: 2.75});
+        notifyResize();
+        xf.dispatch('db:power1s', {power1s: 150});
+        xf.dispatch('watch:elapsed', 3);
+        expect(graph.querySelector('svg').getAttribute('viewBox')).toBe('0 0 2 100');
+        expect(power.getAttribute('points')).toBe('0,50,1,75');
+        graph.remove();
+    });
 });
 
 describe('Fill - Shift - Enlarge - Fill - Shift', () => {
@@ -18,8 +52,9 @@ describe('Fill - Shift - Enlarge - Fill - Shift', () => {
         warn: console.warn,
     };
 
-    const moxy = new MoxyGraph();
-    moxy.width = 8;
+    const moxy = createGraph(8);
+    beforeAll(() => document.body.append(moxy));
+    afterAll(() => moxy.remove());
 
     const power = [
         // path until shift 1
@@ -226,8 +261,9 @@ describe('Fill - Shift - Enlarge - Fill - Shift', () => {
 
 describe('Fill - Shift - Shrink - Fill - Shift', () => {
 
-    const moxy = new MoxyGraph();
-    moxy.width = 12;
+    const moxy = createGraph(12);
+    beforeAll(() => document.body.append(moxy));
+    afterAll(() => moxy.remove());
 
     const power = [
         // path until shift 1
