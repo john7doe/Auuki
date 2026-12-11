@@ -1151,6 +1151,12 @@ div.graph--bar-group {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    .power-target-row power-target-preview:not(:empty) {
+        /* Leave the final three seconds to the handoff, even on short steps. */
+        --entry-duration: clamp(0s, var(--time-to-target) - var(--handoff-duration), 1.2s);
+        animation: target-preview-enter var(--entry-duration) ease-in-out both;
+        animation-play-state: var(--target-play-state, running);
+    }
     .power-target-row:has(power-target-preview:not(:empty)) power-target,
     .power-target-row .target-arrow,
     .power-target-row .target-upcoming {
@@ -1164,6 +1170,10 @@ div.graph--bar-group {
     .power-target-row.target-paused {
         --target-play-state: paused;
     }
+}
+
+@keyframes target-preview-enter {
+    from { font-size: 0; opacity: 0; }
 }
 
 @keyframes target-fade {

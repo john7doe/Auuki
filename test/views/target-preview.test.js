@@ -31,21 +31,24 @@ describe('Workout target previews', () => {
         const row = document.createElement('div');
         row.className = 'power-target-row';
         row.innerHTML = '<power-target></power-target><power-target-preview></power-target-preview>';
-        const animation = {currentTime: 0};
-        row.getAnimations = () => [animation];
+        const entrance = {effect: {target: row.querySelector('power-target-preview')}, currentTime: 0};
+        const handoff = {effect: {target: row.querySelector('power-target')}, currentTime: 0};
+        row.getAnimations = () => [entrance, handoff];
         document.body.append(row);
 
         xf.dispatch('db:powerTarget', {powerTarget: 77});
-        const preview = secondsUntil => xf.dispatch('db:powerTargetPreview', {
-            powerTargetPreview: {value: 158, secondsUntil},
+        const preview = (secondsUntil, value = 158) => xf.dispatch('db:powerTargetPreview', {
+            powerTargetPreview: {value, secondsUntil},
         });
         preview(15);
         const upcoming = row.querySelector('.target-upcoming');
         expect(row.style.getPropertyValue('--time-to-target')).toBe('15s');
-        animation.currentTime = 1000;
+        entrance.currentTime = 1000;
+        handoff.currentTime = 1000;
         preview(2);
         expect(row.style.getPropertyValue('--time-to-target')).toBe('2s');
-        expect(animation.currentTime).toBe(0);
+        expect(entrance.currentTime).toBe(1000);
+        expect(handoff.currentTime).toBe(0);
         expect(row.querySelector('.target-upcoming')).toBe(upcoming);
         expect(row.textContent).toBe('77→ 158');
 
@@ -54,6 +57,9 @@ describe('Workout target previews', () => {
         xf.dispatch('db:watchStatus', {watchStatus: 'started'});
         expect(row.classList.contains('target-paused')).toBe(false);
         xf.dispatch('db:powerTarget', {powerTarget: 158});
+        preview(10, 180);
+        expect(entrance.currentTime).toBe(0);
+        expect(row.textContent).toBe('158→ 180');
         xf.dispatch('db:powerTargetPreview', {powerTargetPreview: null});
         expect(row.textContent).toBe('158');
         row.remove();
