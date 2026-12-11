@@ -676,16 +676,18 @@ class PowerTargetPreview extends DataView {
             this.replaceChildren();
             return;
         }
-        if(this.watts.textContent !== String(this.state.value)) {
-            this.watts.textContent = this.state.value;
+        const value = String(this.state.value);
+        const newPreview = !this.firstChild || this.watts.textContent !== value;
+        if(newPreview) {
+            this.watts.textContent = value;
+            this.replaceChildren(this.arrow, this.watts);
         }
-        if(this.firstChild !== this.arrow) this.replaceChildren(this.arrow, this.watts);
 
-        // Anchor the CSS delay to this tick, even if the tile is shown mid-preview.
+        // The handoff follows each workout tick; the preview enters once per target.
         if(!this.row) return;
         this.row.style.setProperty('--time-to-target', `${this.state.secondsUntil}s`);
         for(const animation of this.row.getAnimations({subtree: true})) {
-            animation.currentTime = 0;
+            if(newPreview || animation.effect.target !== this) animation.currentTime = 0;
         }
     }
 }
