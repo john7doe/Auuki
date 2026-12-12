@@ -610,16 +610,43 @@ class WorkoutTextEvent extends DataView {
             prop: 'db:workoutTextEvent',
         };
     }
+    config() {
+        this.message = document.createElement('span');
+        this.replaceChildren(this.message);
+        this.render();
+        const fit = () => this.fitText();
+        this.resizeObserver = new ResizeObserver(fit);
+        this.resizeObserver.observe(this);
+        document.fonts?.addEventListener('loadingdone', fit, this.signal);
+    }
+    unsubs() {
+        this.resizeObserver.disconnect();
+    }
     render() {
-        const message = this.transform(this.state);
+        const text = this.transform(this.state);
+        this.message.textContent = text;
+        this.classList.toggle('active', !empty(text));
+        this.fitText();
+    }
+    fitText() {
+        const box = this.message;
+        const height = box.clientHeight;
+        const width = box.clientWidth;
+        if(!height || !width) return;
 
-        this.textContent = message;
-
-        if(empty(message)) {
-            this.classList.remove('active');
-        } else {
-            this.classList.add('active');
+        // Measure after wrapping: a wider font can also add an entire line.
+        let low = 0;
+        let high = height;
+        while(high - low > 0.125) {
+            const size = (low + high) / 2;
+            box.style.fontSize = `${size}px`;
+            if(box.scrollHeight <= height && box.scrollWidth <= width) {
+                low = size;
+            } else {
+                high = size;
+            }
         }
+        box.style.fontSize = `${low}px`;
     }
 }
 

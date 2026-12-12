@@ -1194,21 +1194,26 @@ div.graph--bar-group {
     left: 0;
     width: 100%;
     height: 100%;
-    padding: 0.8em 1em;
-    align-items: center;
-    justify-content: center;
     text-align: center;
     font-family: var(--ssb-font-family);
-    font-size: 2.0em;
     font-weight: bold;
-    line-height: 1.25em;
+    line-height: 1.15;
     color: #fff;
     background-color: var(--progress);
     pointer-events: none;
 }
 
 #workout-text-event.active {
-    display: flex;
+    display: block;
+}
+
+#workout-text-event > span {
+    position: absolute;
+    inset: 4% 3%;
+    display: grid;
+    align-content: safe center;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
 }
 
 auto-start-counter {
