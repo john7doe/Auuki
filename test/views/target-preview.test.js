@@ -7,6 +7,15 @@ import { models } from '../../src/models/models.js';
 import '../../src/views/data-views.js';
 
 describe('Workout target previews', () => {
+    let onResize;
+    beforeAll(() => {
+        global.ResizeObserver = jest.fn(callback => {
+            onResize = callback;
+            return {observe: jest.fn(), disconnect: jest.fn()};
+        });
+    });
+    afterAll(() => { delete global.ResizeObserver; });
+
     test('target previews render updates and clear when the workout ends', () => {
         const cases = [
             ['power-target-preview', 'powerTargetPreview', 240, '→ 240'],
@@ -107,5 +116,29 @@ describe('Workout target previews', () => {
 
         cue.remove();
         preview.remove();
+    });
+
+    test('fits a cue after showing a hidden graph and grows it again for a shorter cue', () => {
+        const cue = document.createElement('workout-text-event');
+        document.body.append(cue);
+        const box = cue.firstElementChild;
+        let height = 0;
+        Object.defineProperties(box, {
+            clientWidth: {get: () => 200},
+            clientHeight: {get: () => height},
+            scrollWidth: {get: () => 200},
+            scrollHeight: {get() {
+                const lines = box.textContent.split('\n').length;
+                return Math.max(height, lines * parseFloat(box.style.fontSize) * 1.25);
+            }},
+        });
+        xf.dispatch('db:workoutTextEvent', {workoutTextEvent: 'Sit tall\nBreathe'});
+        expect(box.style.fontSize).toBe('');
+        height = 100;
+        onResize();
+        expect(parseFloat(box.style.fontSize)).toBeCloseTo(40, 0);
+        xf.dispatch('db:workoutTextEvent', {workoutTextEvent: 'Go!'});
+        expect(parseFloat(box.style.fontSize)).toBeCloseTo(80, 0);
+        cue.remove();
     });
 });
